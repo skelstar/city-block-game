@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { font: 14px/1.4 system-ui, sans-serif; color: #3b2f2a; }
+#stage { position: fixed; inset: 0; cursor: crosshair; touch-action: none; }
+nav h2:not(:first-child) { margin-top: 10px; }
+.field { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+select { font: inherit; color: inherit; border: 1px solid #5b4636; border-radius: 6px; padding: 3px 6px; background: #fff; }
+
+.panel { position: fixed; background: #fff6e4ee; border: 2px solid #5b4636; border-radius: 10px; padding: 10px 14px; }
+header { top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+nav { left: 12px; top: 90px; width: 170px; display: flex; flex-direction: column; gap: 8px; }
+aside { right: 12px; top: 90px; width: 220px; }
+h1 { margin: 0; font-size: 20px; }
+h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+p { margin: 6px 0; white-space: pre-line; }
+.group { display: flex; gap: 8px; align-items: center; }
+button { font: inherit; color: inherit; background: #fff; border: 1px solid #5b4636; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button:hover { background: #ffe9bd; }
+button[aria-pressed="true"] { background: #5b4636; color: #fff6e4; }
+#problem { color: #b3261e; font-weight: 600; }

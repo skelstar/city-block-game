@@ -1,0 +1,115 @@
+{
+  "floorHeight": 0.8,
+  "startAzimuth": 45,
+  "startElevation": 30,
+  "minElevation": 15,
+  "maxElevation": 80,
+  "fadeOpacity": 0.22,
+  "turnSeconds": 0.35,
+  "walkSpeed": 0.35,
+  "day": {
+    "sky": "#bfe0ea",
+    "hemiSky": "#ffffff",
+    "hemiGround": "#b7a98c",
+    "hemi": 1.7,
+    "sun": "#fff1d6",
+    "sunIntensity": 2.4,
+    "glow": 0
+  },
+  "night": {
+    "sky": "#1b2340",
+    "hemiSky": "#5a6aa8",
+    "hemiGround": "#1b2340",
+    "hemi": 0.55,
+    "sun": "#9fb0ff",
+    "sunIntensity": 0.35,
+    "glow": 5,
+    "window": "#ffd873",
+    "darkGlass": "#2b3557"
+  },
+  "accents": [
+    "#2f4858",
+    "#7a2e3a",
+    "#33658a",
+    "#3d5a40",
+    "#8c5e2a",
+    "#5b4a72"
+  ],
+  "shutters": [
+    "#2e6f5e",
+    "#3b5b92",
+    "#8a3b3b",
+    "#5b4636",
+    "#c9822b"
+  ],
+  "flowers": [
+    "#e84855",
+    "#f9dc5c",
+    "#ff8fab",
+    "#ffffff"
+  ],
+  "greens": [
+    "#4f8a4b",
+    "#6aa84f",
+    "#3f7a3a"
+  ],
+  "bulbs": [
+    "#ffd873",
+    "#ff9e6b",
+    "#fff1c1",
+    "#ff6b8a"
+  ],
+  "planter": "#7a5c43",
+  "rail": "#3b3a40",
+  "roofFloor": "#b9b3a8",
+  "metal": "#cfd3d6",
+  "slate": "#5d6470",
+  "crack": "#5b3b2e",
+  "lamp": "#2f2f36",
+  "peoplePerCell": 0.55,
+  "walls": [
+    "#e9b44c",
+    "#d9735a",
+    "#7fa6a0",
+    "#efe0bd",
+    "#a7b877",
+    "#c98f9c"
+  ],
+  "oldWalls": [
+    "#a9715b",
+    "#9f7a66",
+    "#b07f62"
+  ],
+  "roofs": [
+    "#b5523b",
+    "#56707d",
+    "#8a5a83",
+    "#4f7d65"
+  ],
+  "awnings": [
+    "#d1495b",
+    "#2e86ab",
+    "#3a7d44",
+    "#e08e2b"
+  ],
+  "door": "#5b4636",
+  "glass": "#8fc4dd",
+  "glassLit": "#ffd873",
+  "skin": "#e8b894",
+  "ground": {
+    "road": "#6f7480",
+    "roadLine": "#e8e1c8",
+    "pavement": "#c9c3b6",
+    "lot": "#b7a98c",
+    "lotLine": "#a39478",
+    "paving": "#e3d3b0",
+    "pavingAlt": "#d9c79f",
+    "passage": "#cdb993"
+  },
+  "trims": [
+    "#fff6e4",
+    "#f3e9d2",
+    "#e9e2d0",
+    "#fbeee0"
+  ]
+}

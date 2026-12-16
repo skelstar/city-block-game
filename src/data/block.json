@@ -1,0 +1,11 @@
+{
+  "defaultSize": 5,
+  "floors": 4,
+  "layouts": {
+    "5": { "courtyard": 3, "gatewayWidth": 1 },
+    "7": { "courtyard": 3, "gatewayWidth": 1 },
+    "8": { "courtyard": 4, "gatewayWidth": 2 }
+  },
+  "gatewaySide": "south",
+  "oldRow": { "side": "north", "floors": 2 }
+}

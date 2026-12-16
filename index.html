@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>City-Block</title>
+  <link rel="icon" href="data:," />
+</head>
+<body>
+  <div id="stage"></div>
+  <header class="panel">
+    <h1>City-Block</h1>
+    <div class="group">
+      <button id="rotate-left" title="Turn left (Q)">⟲ Turn</button>
+      <button id="rotate-right" title="Turn right (E)">Turn ⟳</button>
+    </div>
+    <label class="group">Floors shown
+      <input id="floors" type="range" min="1" step="1" />
+      <output id="floors-value"></output>
+    </label>
+    <label class="group">Tilt
+      <input id="tilt" type="range" step="1" title="Or right-drag up and down" />
+    </label>
+    <button id="night">Night</button>
+  </header>
+  <nav class="panel">
+    <h2>Build</h2>
+    <button data-tool="build" title="1">Add room</button>
+    <button data-tool="remove" title="2">Remove room</button>
+    <h2>New game</h2>
+    <label class="field">Block size <select id="size"></select></label>
+    <button id="new-game">Start new game</button>
+    <p>Drag or arrow keys to pan.
+Right-drag to turn and tilt.
+Scroll to zoom.</p>
+  </nav>
+  <aside class="panel">
+    <h2>Selected</h2>
+    <p id="details"></p>
+    <p id="problem" role="status"></p>
+  </aside>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
