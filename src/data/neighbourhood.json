@@ -1,0 +1,61 @@
+{
+  "gatewayStreets": ["main", "local"],
+  "streets": {
+    "main": {
+      "label": "main road", "weight": 1, "footTraffic": 3, "noise": 3, "buses": true,
+      "carsPerMinute": 24, "speed": 1.3,
+      "names": ["Station Road", "Albert Road", "Bridge Road", "High Street", "Victoria Road"]
+    },
+    "local": {
+      "label": "local street", "weight": 2, "footTraffic": 2, "noise": 1, "buses": true,
+      "carsPerMinute": 9, "speed": 0.9,
+      "names": ["Rose Street", "Union Street", "Chapel Street", "Harbour Street", "Albion Street"]
+    },
+    "lane": {
+      "label": "quiet lane", "weight": 1, "footTraffic": 1, "noise": 0, "buses": false,
+      "carsPerMinute": 2, "speed": 0.5,
+      "names": ["Mill Lane", "Kettle Lane", "Willow Lane", "Tanners Lane", "Orchard Lane"]
+    }
+  },
+  "uses": {
+    "park": {
+      "name": "a park", "weight": 2, "unique": true,
+      "footTraffic": 1, "noise": 0, "nightNoise": 0, "outlook": 2,
+      "likedBy": ["family", "retiree", "professional"], "dislikedBy": []
+    },
+    "houses": {
+      "name": "terraced houses", "weight": 3, "unique": false,
+      "footTraffic": 0, "noise": 0, "nightNoise": 0, "outlook": 1,
+      "likedBy": [], "dislikedBy": []
+    },
+    "shops": {
+      "name": "a row of shops", "weight": 2, "unique": false,
+      "footTraffic": 2, "noise": 1, "nightNoise": 0, "outlook": 0,
+      "likedBy": ["student"], "dislikedBy": []
+    },
+    "offices": {
+      "name": "offices", "weight": 2, "unique": false,
+      "footTraffic": 2, "noise": 0, "nightNoise": 0, "outlook": 0,
+      "likedBy": ["cafe", "takeaway"], "dislikedBy": []
+    },
+    "pub": {
+      "name": "a pub", "weight": 1, "unique": true,
+      "footTraffic": 2, "noise": 1, "nightNoise": 3, "outlook": 0,
+      "likedBy": ["student", "bar"], "dislikedBy": ["family", "retiree"]
+    },
+    "school": {
+      "name": "a school", "weight": 1, "unique": true,
+      "footTraffic": 2, "noise": 2, "nightNoise": 0, "outlook": 1,
+      "likedBy": ["family", "bakery"], "dislikedBy": ["retiree", "professional"]
+    },
+    "buildingSite": {
+      "name": "a building site", "weight": 1, "unique": true,
+      "footTraffic": 0, "noise": 3, "nightNoise": 0, "outlook": -1,
+      "likedBy": [], "dislikedBy": ["student", "family", "professional", "retiree"]
+    }
+  },
+  "busStop": {
+    "chance": 0.6, "footTraffic": 3, "noise": 1,
+    "likedBy": ["student", "retiree", "cafe", "bakery", "takeaway"]
+  }
+}

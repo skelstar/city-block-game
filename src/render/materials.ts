@@ -17,18 +17,13 @@ function apply(m: MeshLambertMaterial): void {
   m.emissiveIntensity = glow ? 1 : 0;
 }
 
-/** Shared materials, one per colour, role and fade, so night can update them all at once. */
-export function material(color: string, role: Role = 'plain', faded = false): MeshLambertMaterial {
-  const key = `${color}|${role}|${faded}`;
+/** Shared materials, one per colour and role, so night can update them all at once. */
+export function material(color: string, role: Role = 'plain'): MeshLambertMaterial {
+  const key = `${color}|${role}`;
   let m = all.get(key);
   if (!m) {
     m = new MeshLambertMaterial({ flatShading: true });
     m.userData = { color, role };
-    if (faded) {
-      m.transparent = true;
-      m.opacity = look.fadeOpacity;
-      m.depthWrite = false;
-    }
     apply(m);
     all.set(key, m);
   }

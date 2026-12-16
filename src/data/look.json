@@ -4,7 +4,6 @@
   "startElevation": 30,
   "minElevation": 15,
   "maxElevation": 80,
-  "fadeOpacity": 0.22,
   "turnSeconds": 0.35,
   "walkSpeed": 0.35,
   "day": {
@@ -111,5 +110,61 @@
     "#f3e9d2",
     "#e9e2d0",
     "#fbeee0"
-  ]
+  ],
+  "viewSpan": 7,
+  "context": {
+    "mute": 0.3,
+    "haze": "#cfd8dc",
+    "walls": [
+      "#d9b38c",
+      "#c98f7a",
+      "#a9b9a3",
+      "#e4d7bd",
+      "#b7a7c2",
+      "#9fb4c7"
+    ],
+    "roofs": [
+      "#8f5b4a",
+      "#6b7780",
+      "#7a6a5a"
+    ],
+    "base": "#7d6f5c",
+    "cobbles": "#9a958c",
+    "yellowLine": "#e8c547",
+    "grass": "#93c06f",
+    "grassDark": "#7aa95a",
+    "path": "#e3d6b4",
+    "water": "#6fb3c9",
+    "dirt": "#a68a64",
+    "concrete": "#bdb8ae",
+    "hoarding": [
+      "#d9822b",
+      "#3b6ea8"
+    ],
+    "crane": "#e8b923",
+    "playground": "#8a8f99",
+    "pubWall": "#2f5d4a",
+    "gold": "#d9a93b",
+    "umbrellas": [
+      "#d1495b",
+      "#2e86ab",
+      "#e8c547"
+    ],
+    "cars": [
+      "#d1495b",
+      "#2e86ab",
+      "#f4f1e8",
+      "#3a3a40",
+      "#e8c547",
+      "#5b8c5a",
+      "#9aa3ad"
+    ],
+    "bus": "#c8443c",
+    "tyre": "#26262b",
+    "tail": "#b3261e",
+    "signMain": "#2f4858",
+    "signLocal": "#33658a",
+    "signLane": "#3d5a40",
+    "section": "#5e5a55"
+  }
 }

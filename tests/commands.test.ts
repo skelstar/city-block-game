@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCK_SIZES, DEFAULT_SIZE, FLOORS, isCourtyard, isGateway, layoutFor, newGame, roomAt, type GameState } from '../src/sim/block';
+
 import { nextFloor, placeProblem, placeRoom, removeRoom, type Result } from '../src/sim/commands';
 
 const cellsOf = (size: number) => Array.from({ length: size * size }, (_, i) => ({ x: i % size, y: Math.floor(i / size) }));
-const empty = (size = 5): GameState => ({ layout: layoutFor(size), rooms: [] });
+const empty = (size = 5): GameState => ({ ...newGame(size), rooms: [] });
 
 function ok(result: Result): GameState {
   if (!result.ok) throw new Error(result.reason);

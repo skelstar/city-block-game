@@ -4,13 +4,15 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import look from './data/look.json';
-import { convexHull, overlaps } from './render/geometry';
 import {
-  BLOCK_SIZES, DEFAULT_SIZE, FLOORS, inBlock, isCourtyard, isGateway, newGame, ringDepth, roomAt, type GameState, type Room,
+  BLOCK_SIZES, DEFAULT_SIZE, FLOORS, inBlock, isCourtyard, isGateway, newGame, roomAt, type GameState, type Room,
 } from './sim/block';
 import { nextFloor, placeProblem, placeRoom, removeProblem, removeRoom } from './sim/commands';
+import { streetInfo, streetSides, useInfo, type Frontage } from './sim/neighbourhood';
+import { newSeed } from './sim/random';
+import { bands } from './render/neighbourhood';
 import './ui/style.css';
-import { buildRoom, H, setFaded } from './render/buildings';
+import { buildRoom, H } from './render/buildings';
 import { faceKind, SIDES } from './render/faces';
 import { World } from './render/world';
 
@@ -35,13 +37,16 @@ controls.minPolarAngle = MathUtils.degToRad(90 - look.maxElevation);
 controls.maxPolarAngle = MathUtils.degToRad(90 - look.minElevation);
 controls.minZoom = 0.5;
 controls.maxZoom = 5;
+// Up and down pan; left and right turn the block instead (see the keydown handler).
+controls.keys = { LEFT: '', UP: 'ArrowUp', RIGHT: '', BOTTOM: 'ArrowDown' };
+controls.keyPanSpeed = 150;
 controls.listenToKeyEvents(window);
 
 const world = new World(scene);
 const rooms = new Group();
 scene.add(rooms);
 
-let state: GameState = newGame(DEFAULT_SIZE);
+let state: GameState = newGame(DEFAULT_SIZE, newSeed());
 let tool: Tool = 'build';
 let night = false;
 let visibleFloors = FLOORS;
@@ -53,7 +58,7 @@ const cellCentre = (x: number, y: number) => new Vector3(x - size() / 2 + 0.5, 0
 /** Sizes the view so the block and its roads fit the window. */
 function resize(): void {
   const aspect = innerWidth / innerHeight;
-  const span = size() + 4;
+  const span = size() + look.viewSpan;
   const height = Math.max((span * 1.45 * 1.3) / aspect, span * 1.05);
   Object.assign(camera, { left: (-height * aspect) / 2, right: (height * aspect) / 2, top: height / 2, bottom: -height / 2 });
   camera.updateProjectionMatrix();
@@ -86,29 +91,6 @@ function rebuildRooms(): void {
     group.userData.room = room;
     group.children.forEach((mesh) => (mesh.userData.room = room));
     rooms.add(group);
-  }
-  updateFades();
-}
-
-/** Fades rooms on the camera's side of the courtyard where they cover it on screen. */
-function updateFades(): void {
-  const half = size() / 2 - ringDepth(state.layout);
-  const screen = (x: number, y: number, z: number) => {
-    const p = new Vector3(x, y, z).project(camera);
-    return { x: p.x, y: p.y };
-  };
-  const yard = [[-half, -half], [half, -half], [half, half], [-half, half]].map(([x, z]) => screen(x, 0, z));
-  const toCamera = camera.position.clone().sub(controls.target).setY(0).normalize();
-  for (const child of rooms.children) {
-    const group = child as Group;
-    const { x, y: base, z } = group.position;
-    let fade = false;
-    if (x * toCamera.x + z * toCamera.z > half * 0.5) {
-      const corners = [];
-      for (const dx of [-0.5, 0.5]) for (const dz of [-0.5, 0.5]) for (const dy of [0, H]) corners.push(screen(x + dx, base + dy, z + dz));
-      fade = overlaps(convexHull(corners), yard);
-    }
-    setFaded(group, fade);
   }
 }
 
@@ -159,11 +141,36 @@ function describe(found: Target | null): string {
   if (isCourtyard(layout, found.at)) return 'Courtyard';
   const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
   const lines = [floor === 0 ? 'Ground floor' : `Floor ${floor + 1}`];
-  if (sides.some((c) => !inBlock(layout, c))) lines.push('Faces the street');
+  for (const side of streetSides(layout, found.at)) lines.push(`Faces ${across(state.neighbourhood[side])}`);
   if (sides.some((c) => isCourtyard(layout, c))) lines.push('Faces the courtyard');
   if (isGateway(layout, found.at)) lines.push('Over the gateway');
   if (tool === 'remove' && found.room?.old) lines.push('Old building, earthquake-prone');
   return lines.join('\n');
+}
+
+/** A street and what's across it, such as "Mill Lane, across from a park, by the bus stop". */
+function across(f: Frontage): string {
+  return `${f.name}, across from ${useInfo(f.across).name}${f.busStop ? ', by the bus stop' : ''}`;
+}
+
+/** What's under the pointer outside the block: a street, the property across it, or another block. */
+function outside(): string | null {
+  if (!pointer) return null;
+  raycaster.setFromCamera(pointer, camera);
+  const point = raycaster.ray.intersectPlane(ground, new Vector3());
+  if (!point) return null;
+  const b = bands(state.layout);
+  const dx = Math.abs(point.x) - b.half;
+  const dz = Math.abs(point.z) - b.half;
+  if (dx <= 0 && dz <= 0) return null;
+  if (Math.max(dx, dz) > b.end - b.half) return null;
+  if (dx > b.outer - b.half && dz > b.outer - b.half) return 'Another block\nNot yours: you can only build on your own block.';
+  const side = dz >= dx ? (point.z > 0 ? 'south' : 'north') : point.x > 0 ? 'east' : 'west';
+  const f = state.neighbourhood[side];
+  const street = `${f.name}\nA ${streetInfo(f.street).label}${f.busStop ? ', with a bus stop' : ''}`;
+  const distance = Math.max(dx, dz);
+  if (distance <= b.outer - b.half) return `${street}\nAcross the road: ${useInfo(f.across).name}`;
+  return `Across ${f.name}: ${useInfo(f.across).name}\nNot yours: you can't build or change anything here.`;
 }
 
 function hover(): void {
@@ -175,7 +182,7 @@ function hover(): void {
     ghostLine.color.set(color);
     ghost.position.copy(cellCentre(found.at.x, found.at.y)).setY(found.at.floor * H + H / 2);
   }
-  element('#details').textContent = describe(found);
+  element('#details').textContent = found ? describe(found) : outside() ?? describe(null);
   element('#problem').textContent = found?.problem ?? '';
 }
 
@@ -203,13 +210,20 @@ function setOrbit(change: (s: Spherical) => void): void {
   s.makeSafe();
   camera.position.copy(controls.target).add(new Vector3().setFromSpherical(s));
   camera.lookAt(controls.target);
-  updateFades();
   syncTilt();
 }
 
+const QUARTER = Math.PI / 2;
+const START_AZIMUTH = MathUtils.degToRad(look.startAzimuth);
+
+/**
+ * Turns a quarter, easing in and out, and lands on one of the four corner views even after
+ * free turning. Presses during a turn add up.
+ */
 function turn(step: number): void {
   const from = orbit().theta;
-  turning = { from, to: (turning?.to ?? from) + (step * Math.PI) / 2, t: 0 };
+  const base = turning?.to ?? START_AZIMUTH + Math.round((from - START_AZIMUTH) / QUARTER) * QUARTER;
+  turning = { from, to: base + step * QUARTER, t: 0 };
 }
 
 function syncTilt(): void {
@@ -241,17 +255,14 @@ canvas.addEventListener('pointerleave', () => {
   pointer = null;
   hover();
 });
-controls.addEventListener('change', () => {
-  updateFades();
-  syncTilt();
-});
+controls.addEventListener('change', syncTilt);
 
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
   const key = e.key.toLowerCase();
-  if (key === 'q') turn(-1);
-  else if (key === 'e') turn(1);
+  if ((key === 'q' || key === 'arrowleft') && !e.repeat) turn(-1);
+  else if ((key === 'e' || key === 'arrowright') && !e.repeat) turn(1);
   else if (key === '1') setTool('build');
   else if (key === '2') setTool('remove');
 });
@@ -285,8 +296,8 @@ tilt.addEventListener('input', () => setOrbit((s) => (s.phi = MathUtils.degToRad
 const sizeMenu = element<HTMLSelectElement>('#size');
 for (const n of BLOCK_SIZES) sizeMenu.add(new Option(`${n} × ${n}`, String(n), n === DEFAULT_SIZE, n === DEFAULT_SIZE));
 element('#new-game').addEventListener('click', () => {
-  state = newGame(Number(sizeMenu.value));
-  world.setLayout(state.layout);
+  state = newGame(Number(sizeMenu.value), newSeed());
+  world.setLayout(state.layout, state.neighbourhood);
   startCamera();
   rebuildRooms();
 });
@@ -295,7 +306,7 @@ addEventListener('resize', resize);
 
 // Start ---------------------------------------------------------------------------------------
 
-world.setLayout(state.layout);
+world.setLayout(state.layout, state.neighbourhood);
 world.setNight(night);
 startCamera();
 rebuildRooms();
@@ -306,6 +317,13 @@ syncTilt();
 if (import.meta.env.DEV) {
   Object.assign(window, {
     cityBlock: {
+      newGame(seed: number, blockSize = DEFAULT_SIZE) {
+        state = newGame(blockSize, seed);
+        world.setLayout(state.layout, state.neighbourhood);
+        startCamera();
+        rebuildRooms();
+        return state.neighbourhood;
+      },
       place(list: [number, number, number][]) {
         for (const [x, y, floor] of list) {
           const result = placeRoom(state, { x, y, floor });
@@ -333,6 +351,7 @@ renderer.setAnimationLoop((now) => {
     if (turning.t === 1) turning = null;
   }
   controls.update();
+  world.faceCamera(camera.position.clone().sub(controls.target));
   world.update(seconds);
   renderer.render(scene, camera);
 });

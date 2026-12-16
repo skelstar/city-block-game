@@ -1,9 +1,11 @@
 import {
   BufferGeometry, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, IcosahedronGeometry, Line,
-  LineBasicMaterial, Mesh, PointLight, Scene, SphereGeometry, Vector2, Vector3,
+  LineBasicMaterial, Mesh, PointLight, Scene, SphereGeometry, Sprite, Vector2, Vector3,
 } from 'three';
 import look from '../data/look.json';
 import { isCourtyard, isGateway, ringDepth, type Layout } from '../sim/block';
+import type { Neighbourhood } from '../sim/neighbourhood';
+import { reach, Scenery, Traffic } from './neighbourhood';
 import { pick } from './variant';
 import { H, Parts } from './buildings';
 import { setNightMaterials } from './materials';
@@ -15,7 +17,7 @@ interface Walker {
   step: number;
 }
 
-/** Everything around the rooms: ground, trees, lamps, lights and people. */
+/** Everything around the rooms: ground, neighbourhood, traffic, trees, lamps, lights and people. */
 export class World {
   private readonly group = new Group();
   private readonly hemi = new HemisphereLight();
@@ -23,6 +25,8 @@ export class World {
   private readonly glow = new PointLight(look.night.window, 0, 0, 2);
   private walkers: Walker[] = [];
   private layout: Layout | null = null;
+  private traffic: Traffic | null = null;
+  private scenery: Scenery | null = null;
 
   constructor(private readonly scene: Scene) {
     this.sun.castShadow = true;
@@ -38,24 +42,27 @@ export class World {
     return { low: ring - half, high: half - ring };
   }
 
-  setLayout(layout: Layout): void {
+  setLayout(layout: Layout, hood: Neighbourhood): void {
     this.layout = layout;
-    this.group.traverse((o) => (o as Mesh).geometry?.dispose());
+    this.traffic?.dispose();
+    this.group.traverse((o) => {
+      (o as Mesh).geometry?.dispose();
+      if (o instanceof Sprite) {
+        o.material.map?.dispose();
+        o.material.dispose();
+      }
+    });
     this.group.clear();
+    this.scenery = new Scenery(layout, hood);
+    this.group.add(this.scenery.group);
+    this.traffic = new Traffic(layout, hood);
+    this.group.add(this.traffic.group);
     this.walkers = [];
     const s = layout.size;
     const half = s / 2;
 
     const p = new Parts();
-    // Road, its markings and the pavement.
-    p.box([s + 5, 0.04, s + 5], [0, -0.06, 0], look.ground.road);
-    const lane = half + 1.55;
-    for (let a = -half - 2.2; a < half + 2.2; a += 0.8) {
-      for (const sgn of [-1, 1]) {
-        p.box([0.35, 0.01, 0.05], [a, -0.035, sgn * lane], look.ground.roadLine);
-        p.box([0.05, 0.01, 0.35], [sgn * lane, -0.035, a], look.ground.roadLine);
-      }
-    }
+    // The block's own pavement.
     p.box([s + 1.2, 0.04, s + 1.2], [0, -0.02, 0], look.ground.pavement);
 
     // Plots, courtyard paving and the gateway.
@@ -129,10 +136,10 @@ export class World {
       this.walkers.push({ body, at: this.wander(), to: this.wander(), step: Math.random() * 10 });
     }
 
-    const reach = half + 2.5;
-    Object.assign(this.sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.5, far: 60 });
+    const far = reach(layout) + 0.5;
+    Object.assign(this.sun.shadow.camera, { left: -far, right: far, top: far, bottom: -far, near: 0.5, far: 80 });
     this.sun.shadow.camera.updateProjectionMatrix();
-    this.sun.position.set(s * 0.7, s * 1.6, s * 1.1);
+    this.sun.position.set(s * 1.4, s * 3.2, s * 2.2);
     this.sun.target.position.set(0, 0, 0);
     this.update(0);
   }
@@ -156,8 +163,14 @@ export class World {
     setNightMaterials(night);
   }
 
+  /** Cuts away scenery between the camera and the block; towards points at the camera. */
+  faceCamera(towards: Vector3): void {
+    this.scenery?.faceCamera(towards);
+  }
+
   /** Moves the people; seconds is the time since the last frame. */
   update(seconds: number): void {
+    this.traffic?.update(seconds);
     for (const w of this.walkers) {
       const towards = w.to.clone().sub(w.at);
       const distance = towards.length();

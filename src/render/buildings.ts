@@ -58,18 +58,6 @@ export class Parts {
   }
 }
 
-/** Swaps a room between solid and see-through, for when it hides the courtyard. */
-export function setFaded(group: Group, faded: boolean): void {
-  if (group.userData.faded === faded) return;
-  group.userData.faded = faded;
-  for (const child of group.children) {
-    const mesh = child as Mesh;
-    const { color, role } = mesh.userData as { color: string; role: Role };
-    mesh.material = material(color, role, faded);
-    mesh.castShadow = !faded;
-  }
-}
-
 /** The look of one column of rooms, fixed by its cell so it survives turning and rebuilding. */
 interface Column {
   wall: string;

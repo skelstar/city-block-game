@@ -1,4 +1,5 @@
 import config from '../data/block.json';
+import { generateNeighbourhood, type Neighbourhood } from './neighbourhood';
 
 export type Side = 'north' | 'south' | 'east' | 'west';
 
@@ -23,7 +24,10 @@ export interface Layout {
 }
 
 export interface GameState {
+  /** Seeds the random generator, so a game can be replayed. */
+  seed: number;
   layout: Layout;
+  neighbourhood: Neighbourhood;
   rooms: readonly Room[];
 }
 
@@ -69,7 +73,7 @@ export function isGateway(layout: Layout, cell: Cell): boolean {
 export const roomAt = (state: Pick<GameState, 'rooms'>, { x, y, floor }: Position): Room | undefined =>
   state.rooms.find((r) => r.x === x && r.y === y && r.floor === floor);
 
-export function newGame(size = DEFAULT_SIZE): GameState {
+export function newGame(size = DEFAULT_SIZE, seed = 1): GameState {
   const layout = layoutFor(size);
   const rooms: Room[] = [];
   for (let y = 0; y < size; y++) {
@@ -80,5 +84,5 @@ export function newGame(size = DEFAULT_SIZE): GameState {
       }
     }
   }
-  return { layout, rooms };
+  return { seed, layout, neighbourhood: generateNeighbourhood(seed, config.gatewaySide as Side), rooms };
 }
