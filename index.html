@@ -10,6 +10,12 @@
   <div id="stage"></div>
   <header class="panel">
     <h1>City-Block</h1>
+    <div class="economy-status" aria-live="polite">
+      <span>Month <strong id="month">0</strong></span>
+      <span>Cash <strong id="cash"></strong></span>
+      <span>Mortgage <strong id="mortgage"></strong></span>
+    </div>
+    <button id="end-month">End month</button>
     <div class="group">
       <button id="rotate-left" title="Turn left (← or Q)">⟲ Turn</button>
       <button id="rotate-right" title="Turn right (→ or E)">Turn ⟳</button>
@@ -30,15 +36,34 @@
     <h2>New game</h2>
     <label class="field">Block size <select id="size"></select></label>
     <button id="new-game">Start new game</button>
+    <p id="costs"></p>
+    <h2>Mortgage</h2>
+    <label class="field">Repay <input id="repay-amount" type="number" min="1" step="1000" value="1000" /></label>
+    <button id="repay">Repay mortgage</button>
+    <label class="field">Borrow <input id="borrow-amount" type="number" min="1" step="1000" value="1000" /></label>
+    <button id="borrow">Borrow against rent</button>
+    <p id="credit-limit"></p>
+    <p id="month-result" aria-live="polite"></p>
     <p>Drag, or ↑ and ↓, to pan.
 ← and → turn a quarter.
 Right-drag to turn and tilt.
 Scroll to zoom.</p>
   </nav>
   <aside class="panel">
-    <h2>Selected</h2>
+    <h2>Room details</h2>
     <p id="details"></p>
     <p id="problem" role="status"></p>
+    <h2>Applicants</h2>
+    <label class="field">Applicant <select id="applicant-select"></select></label>
+    <label class="field">Room <select id="vacant-room"></select></label>
+    <label class="field">Monthly rent <input id="lease-rent" type="number" min="0" step="100" /></label>
+    <button id="offer-lease">Offer lease</button>
+    <h2>Current tenants</h2>
+    <ul id="tenant-list"></ul>
+    <label class="field">Tenant <select id="tenant-select"></select></label>
+    <label class="field">New rent <input id="new-rent" type="number" min="0" step="100" /></label>
+    <button id="change-rent">Change rent</button>
+    <p id="tenant-action-result" role="status"></p>
   </aside>
   <script type="module" src="/src/main.ts"></script>
 </body>

@@ -1,0 +1,80 @@
+{
+  "applicantsPerMonth": 2,
+  "startingLeaseFraction": 0.5,
+  "baseHappiness": 70,
+  "unhappyBelow": 35,
+  "noticeAfterMonths": 2,
+  "happinessTintStrength": 0.22,
+  "effects": {
+    "likesAcross": 12,
+    "dislikesAcross": -18,
+    "busStopLiked": 8,
+    "footTrafficPerPoint": 4,
+    "noisePerPoint": -6,
+    "nightNoisePerPoint": -3,
+    "goodOutlook": 3,
+    "poorOutlook": -3,
+    "likesNeighbour": 8,
+    "dislikesNeighbour": -12,
+    "likesResidentNeighbour": 4,
+    "highFloor": 5,
+    "highRentPer500": -4
+  },
+  "tenants": {
+    "student": {
+      "label": "Student", "kind": "resident", "minFloor": 0, "maxFloor": 3,
+      "rentMin": 1000, "rentMax": 2200, "rentTarget": 1400, "applicantWeight": 3, "startingWeight": 3,
+      "likesNeighbours": ["bar", "takeaway"], "dislikesNeighbours": [], "likesResidentNeighbours": false,
+      "noiseTolerance": 3, "likesHighFloor": false
+    },
+    "family": {
+      "label": "Family", "kind": "resident", "minFloor": 1, "maxFloor": 3,
+      "rentMin": 1000, "rentMax": 2200, "rentTarget": 1800, "applicantWeight": 2, "startingWeight": 2,
+      "likesNeighbours": ["bakery"], "dislikesNeighbours": ["bar"], "likesResidentNeighbours": false,
+      "noiseTolerance": 1, "likesHighFloor": false
+    },
+    "professional": {
+      "label": "Professional", "kind": "resident", "minFloor": 1, "maxFloor": 3,
+      "rentMin": 1000, "rentMax": 2200, "rentTarget": 1900, "applicantWeight": 1, "startingWeight": 1,
+      "likesNeighbours": ["cafe"], "dislikesNeighbours": [], "likesResidentNeighbours": false,
+      "noiseTolerance": 0, "likesHighFloor": true
+    },
+    "retiree": {
+      "label": "Retiree", "kind": "resident", "minFloor": 0, "maxFloor": 2,
+      "rentMin": 1000, "rentMax": 2200, "rentTarget": 1500, "applicantWeight": 2, "startingWeight": 2,
+      "likesNeighbours": ["cafe"], "dislikesNeighbours": ["bar"], "likesResidentNeighbours": false,
+      "noiseTolerance": 0, "likesHighFloor": false
+    },
+    "bakery": {
+      "label": "Bakery", "kind": "shop", "minFloor": 0, "maxFloor": 0,
+      "rentMin": 2000, "rentMax": 3500, "rentTarget": 2750, "applicantWeight": 1, "startingWeight": 0,
+      "likesNeighbours": [], "dislikesNeighbours": ["bakery"], "likesResidentNeighbours": true,
+      "noiseTolerance": 3, "likesHighFloor": false
+    },
+    "cafe": {
+      "label": "Café", "kind": "shop", "minFloor": 0, "maxFloor": 0,
+      "rentMin": 2000, "rentMax": 3500, "rentTarget": 2750, "applicantWeight": 2, "startingWeight": 0,
+      "likesNeighbours": [], "dislikesNeighbours": ["cafe"], "likesResidentNeighbours": false,
+      "likesAcross": ["offices"], "likesFootTraffic": true,
+      "noiseTolerance": 3, "likesHighFloor": false
+    },
+    "bar": {
+      "label": "Bar", "kind": "shop", "minFloor": 0, "maxFloor": 0,
+      "rentMin": 2000, "rentMax": 3500, "rentTarget": 2750, "applicantWeight": 1, "startingWeight": 0,
+      "likesNeighbours": ["student"], "dislikesNeighbours": ["retiree"], "likesResidentNeighbours": false,
+      "noiseTolerance": 3, "likesHighFloor": false
+    },
+    "takeaway": {
+      "label": "Takeaway", "kind": "shop", "minFloor": 0, "maxFloor": 0,
+      "rentMin": 2000, "rentMax": 3500, "rentTarget": 2750, "applicantWeight": 1, "startingWeight": 0,
+      "likesNeighbours": ["bar", "student"], "dislikesNeighbours": ["takeaway"], "likesResidentNeighbours": false,
+      "noiseTolerance": 3, "likesHighFloor": false
+    },
+    "office": {
+      "label": "Office", "kind": "office", "minFloor": 1, "maxFloor": 3,
+      "rentMin": 2000, "rentMax": 3500, "rentTarget": 2750, "applicantWeight": 0, "startingWeight": 0,
+      "likesNeighbours": ["cafe"], "dislikesNeighbours": [], "likesResidentNeighbours": false,
+      "noiseTolerance": 0, "likesHighFloor": false
+    }
+  }
+}

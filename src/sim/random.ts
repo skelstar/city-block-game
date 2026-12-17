@@ -11,3 +11,7 @@ export function random(seed: number): () => number {
 }
 
 export const newSeed = (): number => Math.floor(Math.random() * 2 ** 31);
+
+/** A repeatable, independent random stream for one game's given month. */
+export const randomForMonth = (seed: number, month: number): (() => number) =>
+  random((seed + Math.imul(month + 1, 0x9e3779b9)) >>> 0);

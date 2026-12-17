@@ -4,7 +4,7 @@ import { BLOCK_SIZES, DEFAULT_SIZE, FLOORS, isCourtyard, isGateway, layoutFor, n
 import { nextFloor, placeProblem, placeRoom, removeRoom, type Result } from '../src/sim/commands';
 
 const cellsOf = (size: number) => Array.from({ length: size * size }, (_, i) => ({ x: i % size, y: Math.floor(i / size) }));
-const empty = (size = 5): GameState => ({ ...newGame(size), rooms: [] });
+const empty = (size = 5): GameState => ({ ...newGame(size), rooms: [], leases: [], applicants: [] });
 
 function ok(result: Result): GameState {
   if (!result.ok) throw new Error(result.reason);
@@ -58,7 +58,7 @@ describe('placing rooms', () => {
   });
 
   it('allows four floors and no more', () => {
-    let state = empty();
+    let state = { ...empty(), cash: 200_000 };
     for (let floor = 0; floor < FLOORS; floor++) state = ok(placeRoom(state, { x: 0, y: 0, floor }));
     expect(placeProblem(state, { x: 0, y: 0, floor: FLOORS })).toBe('That is as high as you can build');
   });
@@ -77,11 +77,11 @@ describe('placing rooms', () => {
 
 describe('removing rooms', () => {
   it('refuses while there is a room above', () => {
-    expect(removeRoom(newGame(), { x: 0, y: 0, floor: 0 })).toEqual({ ok: false, reason: 'Remove the room above first' });
+    expect(removeRoom({ ...newGame(), leases: [], applicants: [] }, { x: 0, y: 0, floor: 0 })).toEqual({ ok: false, reason: 'Remove the room above first' });
   });
 
   it('removes the top room', () => {
-    const state = ok(removeRoom(newGame(), { x: 0, y: 0, floor: 1 }));
+    const state = ok(removeRoom({ ...newGame(), leases: [], applicants: [] }, { x: 0, y: 0, floor: 1 }));
     expect(roomAt(state, { x: 0, y: 0, floor: 1 })).toBeUndefined();
     expect(state.rooms).toHaveLength(9);
   });

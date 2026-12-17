@@ -1,0 +1,11 @@
+{
+  "startingCash": 100000,
+  "startingMortgageAtEight": 600000,
+  "mortgageCapacityRentMonths": 120,
+  "mortgageAnnualRate": 0.07,
+  "overdraftLimit": 20000,
+  "runningCostPerRoom": 250,
+  "newRoomCost": 40000,
+  "strengthenStackCost": 25000,
+  "referenceRingCells": 48
+}

@@ -1,9 +1,10 @@
 import {
-  BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, Euler, ExtrudeGeometry, Group, IcosahedronGeometry,
+  BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry, Euler, ExtrudeGeometry, Group, IcosahedronGeometry,
   Matrix4, Mesh, Quaternion, Shape, Vector2, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import look from '../data/look.json';
+import tenantsConfig from '../data/tenants.json';
 import { pick, variant } from './variant';
 import type { Room } from '../sim/block';
 import { SIDES, type Face } from './faces';
@@ -19,6 +20,8 @@ type Vec = [number, number, number];
 export class Parts {
   private readonly items: { geo: BufferGeometry; color: string; role: Role }[] = [];
   private frame = new Matrix4();
+
+  constructor(private readonly happiness?: number) {}
 
   add(geo: BufferGeometry, color: string, at: Vec = [0, 0, 0], turn: Vec = [0, 0, 0], role: Role = 'plain'): void {
     const local = new Matrix4().compose(new Vector3(...at), new Quaternion().setFromEuler(new Euler(...turn)), new Vector3(1, 1, 1));
@@ -41,8 +44,9 @@ export class Parts {
   toGroup(): Group {
     const byMaterial = new Map<string, { color: string; role: Role; geos: BufferGeometry[] }>();
     for (const { geo, color, role } of this.items) {
-      const key = `${color}|${role}`;
-      if (!byMaterial.has(key)) byMaterial.set(key, { color, role, geos: [] });
+      const tinted = this.tint(color, role);
+      const key = `${tinted}|${role}`;
+      if (!byMaterial.has(key)) byMaterial.set(key, { color: tinted, role, geos: [] });
       byMaterial.get(key)!.geos.push(geo.index ? geo.toNonIndexed() : geo);
     }
     const group = new Group();
@@ -55,6 +59,14 @@ export class Parts {
     }
     this.items.forEach(({ geo }) => geo.dispose());
     return group;
+  }
+
+  private tint(color: string, role: Role): string {
+    if (this.happiness === undefined || role !== 'plain') return color;
+    const bucket = Math.round(this.happiness / 20) * 20;
+    const deviation = Math.abs(bucket - 50) / 50;
+    const toward = new Color(bucket < 50 ? '#d85b50' : '#4b9e68');
+    return `#${new Color(color).lerp(toward, tenantsConfig.happinessTintStrength * deviation).getHexString()}`;
   }
 }
 
@@ -102,10 +114,11 @@ export interface RoomPlan {
   faces: Face[];
   /** Whether nothing stands on this room, so it gets a roof. */
   roofed: boolean;
+  happiness?: number;
 }
 
 export function buildRoom(plan: RoomPlan): Group {
-  const p = new Parts();
+  const p = new Parts(plan.happiness);
   const { room } = plan;
   const c = column(room);
   const shop = room.floor === 0;

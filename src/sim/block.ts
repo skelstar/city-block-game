@@ -1,5 +1,7 @@
 import config from '../data/block.json';
+import economy from '../data/economy.json';
 import { generateNeighbourhood, type Neighbourhood } from './neighbourhood';
+import { createStartingLeases, generateApplicants } from './tenants';
 
 export type Side = 'north' | 'south' | 'east' | 'west';
 
@@ -16,6 +18,21 @@ export interface Room extends Position {
   old: boolean;
 }
 
+export interface Lease extends Position {
+  id: string;
+  tenant: string;
+  rent: number;
+  happiness: number;
+  lowHappinessMonths: number;
+  notice: boolean;
+  reasons: readonly string[];
+}
+
+export interface Applicant {
+  id: string;
+  tenant: string;
+}
+
 /** The shape of the block, chosen when a game starts. */
 export interface Layout {
   size: number;
@@ -29,6 +46,12 @@ export interface GameState {
   layout: Layout;
   neighbourhood: Neighbourhood;
   rooms: readonly Room[];
+  month: number;
+  cash: number;
+  mortgage: number;
+  leases: readonly Lease[];
+  applicants: readonly Applicant[];
+  lost: boolean;
 }
 
 export const FLOORS: number = config.floors;
@@ -84,5 +107,17 @@ export function newGame(size = DEFAULT_SIZE, seed = 1): GameState {
       }
     }
   }
-  return { seed, layout, neighbourhood: generateNeighbourhood(seed, config.gatewaySide as Side), rooms };
+  const ringCells = size * size - layout.courtyard * layout.courtyard;
+  const emptyState: GameState = {
+    seed, layout, neighbourhood: generateNeighbourhood(seed, config.gatewaySide as Side), rooms,
+    month: 0,
+    cash: economy.startingCash,
+    mortgage: Math.round(economy.startingMortgageAtEight * ringCells / economy.referenceRingCells),
+    leases: [],
+    applicants: [],
+    lost: false,
+  };
+  const leases = createStartingLeases(seed, emptyState);
+  const state = { ...emptyState, leases };
+  return { ...state, applicants: generateApplicants(seed, 0, state) };
 }

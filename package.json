@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "simulate": "vitest run --silent=false --reporter=verbose scripts/simulate-100.test.ts"
   },
   "dependencies": {
     "three": "^0.187.0"

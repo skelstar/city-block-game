@@ -5,11 +5,13 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import look from './data/look.json';
 import {
-  BLOCK_SIZES, DEFAULT_SIZE, FLOORS, inBlock, isCourtyard, isGateway, newGame, roomAt, type GameState, type Room,
+  BLOCK_SIZES, DEFAULT_SIZE, FLOORS, inBlock, isCourtyard, isGateway, newGame, roomAt, type GameState, type Position, type Room,
 } from './sim/block';
 import { nextFloor, placeProblem, placeRoom, removeProblem, removeRoom } from './sim/commands';
+import { availableMortgage, borrowMortgage, endMonth, repayMortgage, roomCost, runningCostPerRoom } from './sim/economy';
 import { streetInfo, streetSides, useInfo, type Frontage } from './sim/neighbourhood';
 import { newSeed } from './sim/random';
+import { changeRent, eligibleRooms, initialRent, leaseAt, offerLease, tenantLabel } from './sim/tenants';
 import { bands } from './render/neighbourhood';
 import './ui/style.css';
 import { buildRoom, H } from './render/buildings';
@@ -86,6 +88,7 @@ function rebuildRooms(): void {
       room,
       faces: SIDES.map((side) => faceKind(state, shown, room, side)),
       roofed: !roomAt(state, { ...room, floor: room.floor + 1 }),
+      happiness: leaseAt(state, room)?.happiness,
     });
     group.position.copy(cellCentre(room.x, room.y)).setY(room.floor * H);
     group.userData.room = room;
@@ -145,6 +148,14 @@ function describe(found: Target | null): string {
   if (sides.some((c) => isCourtyard(layout, c))) lines.push('Faces the courtyard');
   if (isGateway(layout, found.at)) lines.push('Over the gateway');
   if (tool === 'remove' && found.room?.old) lines.push('Old building, earthquake-prone');
+  if (found.room) {
+    const lease = leaseAt(state, found.room);
+    if (lease) {
+      lines.push(`${tenantLabel(lease.tenant)} · ${money(lease.rent)}/month · Happiness ${lease.happiness}`);
+      if (lease.notice) lines.push('Has given notice and will leave at the end of this month');
+      lines.push(...lease.reasons);
+    }
+  }
   return lines.join('\n');
 }
 
@@ -190,10 +201,146 @@ function act(): void {
   const found = target();
   if (!found || found.problem) return;
   const result = tool === 'build' ? placeRoom(state, found.at) : removeRoom(state, found.room!);
-  if (result.ok) state = result.state;
+  if (result.ok) {
+    state = result.state;
+    updateEconomy();
+    updateTenantPanel();
+  }
   rebuildRooms();
   hover();
 }
+
+const money = (amount: number): string => new Intl.NumberFormat('en-NZ', {
+  style: 'currency', currency: 'USD', maximumFractionDigits: 0,
+}).format(amount);
+
+function updateEconomy(): void {
+  element('#month').textContent = String(state.month);
+  element('#cash').textContent = money(state.cash);
+  element('#mortgage').textContent = money(state.mortgage);
+  const end = element<HTMLButtonElement>('#end-month');
+  end.disabled = state.lost;
+  end.textContent = state.lost ? 'Game over' : 'End month';
+  element<HTMLButtonElement>('#repay').disabled = state.lost;
+  element<HTMLButtonElement>('#borrow').disabled = state.lost || availableMortgage(state) === 0;
+  element('#costs').textContent = `New room ${money(roomCost)} · Upkeep ${money(runningCostPerRoom)} per room/month`;
+  element('#credit-limit').textContent = `Additional mortgage available: ${money(availableMortgage(state))}`;
+}
+
+function positionLabel(room: Position): string {
+  return `(${room.x + 1}, ${room.y + 1}) · ${room.floor === 0 ? 'Ground floor' : `Floor ${room.floor + 1}`}`;
+}
+
+function updateTenantPanel(): void {
+  const applicants = element<HTMLSelectElement>('#applicant-select');
+  const oldApplicant = applicants.value;
+  applicants.replaceChildren();
+  state.applicants.forEach((applicant, index) => {
+    applicants.add(new Option(`${tenantLabel(applicant.tenant)} · Applicant ${index + 1}`, applicant.id));
+  });
+  applicants.disabled = !state.applicants.length || state.lost;
+  if (state.applicants.some((applicant) => applicant.id === oldApplicant)) applicants.value = oldApplicant;
+
+  const applicant = state.applicants.find((item) => item.id === applicants.value);
+  const roomsMenu = element<HTMLSelectElement>('#vacant-room');
+  const oldRoom = roomsMenu.value;
+  roomsMenu.replaceChildren();
+  const candidates = applicant ? eligibleRooms(state, applicant.tenant) : [];
+  candidates.forEach((room) => roomsMenu.add(new Option(positionLabel(room), `${room.x},${room.y},${room.floor}`)));
+  roomsMenu.disabled = !candidates.length || state.lost;
+  if (candidates.some((room) => `${room.x},${room.y},${room.floor}` === oldRoom)) roomsMenu.value = oldRoom;
+  element<HTMLInputElement>('#lease-rent').value = applicant ? String(initialRent(applicant.tenant)) : '';
+  element<HTMLButtonElement>('#offer-lease').disabled = !applicant || !candidates.length || state.lost;
+
+  const leaseMenu = element<HTMLSelectElement>('#tenant-select');
+  const oldLease = leaseMenu.value;
+  leaseMenu.replaceChildren();
+  state.leases.forEach((lease) => leaseMenu.add(new Option(`${tenantLabel(lease.tenant)} · ${positionLabel(lease)} · ${money(lease.rent)}`, lease.id)));
+  leaseMenu.disabled = !state.leases.length || state.lost;
+  if (state.leases.some((lease) => lease.id === oldLease)) leaseMenu.value = oldLease;
+  const selectedLease = state.leases.find((lease) => lease.id === leaseMenu.value);
+  element<HTMLInputElement>('#new-rent').value = selectedLease ? String(selectedLease.rent) : '';
+  element<HTMLButtonElement>('#change-rent').disabled = !selectedLease || state.lost;
+
+  const list = element<HTMLUListElement>('#tenant-list');
+  list.replaceChildren();
+  for (const lease of state.leases) {
+    const item = document.createElement('li');
+    item.textContent = `${tenantLabel(lease.tenant)} at ${positionLabel(lease)} · ${lease.happiness} happiness${lease.notice ? ' · notice given' : ''}`;
+    item.title = lease.reasons.join('\n') || 'No current happiness changes';
+    list.append(item);
+  }
+  if (!state.leases.length) {
+    const emptyItem = document.createElement('li');
+    emptyItem.textContent = 'No tenants yet';
+    list.append(emptyItem);
+  }
+}
+
+element('#applicant-select').addEventListener('change', updateTenantPanel);
+element('#tenant-select').addEventListener('change', updateTenantPanel);
+element('#offer-lease').addEventListener('click', () => {
+  const applicantId = element<HTMLSelectElement>('#applicant-select').value;
+  const [x, y, floor] = element<HTMLSelectElement>('#vacant-room').value.split(',').map(Number);
+  const result = offerLease(state, applicantId, { x, y, floor }, Number(element<HTMLInputElement>('#lease-rent').value));
+  if (!result.ok) {
+    element('#tenant-action-result').textContent = result.reason;
+    return;
+  }
+  state = result.state;
+  element('#tenant-action-result').textContent = `Lease started with ${tenantLabel(state.leases.find((lease) => lease.id === applicantId)?.tenant ?? '')}.`;
+  updateEconomy();
+  updateTenantPanel();
+  rebuildRooms();
+});
+
+element('#change-rent').addEventListener('click', () => {
+  const result = changeRent(state, element<HTMLSelectElement>('#tenant-select').value, Number(element<HTMLInputElement>('#new-rent').value));
+  if (!result.ok) {
+    element('#tenant-action-result').textContent = result.reason;
+    return;
+  }
+  state = result.state;
+  element('#tenant-action-result').textContent = 'Rent updated.';
+  updateEconomy();
+  updateTenantPanel();
+  rebuildRooms();
+});
+
+element('#end-month').addEventListener('click', () => {
+  if (state.lost) return;
+  const result = endMonth(state);
+  state = result.state;
+  const { report } = result;
+  const tenantUpdates = [
+    ...report.notices.map((tenant) => `${tenant} gave notice`),
+    ...report.movedOut.map((tenant) => `${tenant} moved out`),
+  ];
+  element('#month-result').textContent = `Rent ${money(report.rent)} · Costs ${money(report.costs)} · Interest ${money(report.interest)} · Net ${money(report.net)} · ${report.applicants} new applicants${tenantUpdates.length ? ` · ${tenantUpdates.join(', ')}` : ''}${report.lost ? ' · You ran out of money.' : ''}`;
+  updateEconomy();
+  updateTenantPanel();
+  rebuildRooms();
+});
+
+element('#repay').addEventListener('click', () => {
+  const amount = Number(element<HTMLInputElement>('#repay-amount').value);
+  const before = state.mortgage;
+  state = repayMortgage(state, amount);
+  element('#month-result').textContent = state.mortgage < before
+    ? `Repaid ${money(before - state.mortgage)} of mortgage principal.`
+    : 'No mortgage payment made.';
+  updateEconomy();
+});
+
+element('#borrow').addEventListener('click', () => {
+  const amount = Number(element<HTMLInputElement>('#borrow-amount').value);
+  const before = state.mortgage;
+  state = borrowMortgage(state, amount);
+  element('#month-result').textContent = state.mortgage > before
+    ? `Borrowed ${money(state.mortgage - before)} against rental income.`
+    : 'No additional mortgage is available at the current rent.';
+  updateEconomy();
+});
 
 // Controls ------------------------------------------------------------------------------------
 
@@ -300,6 +447,10 @@ element('#new-game').addEventListener('click', () => {
   world.setLayout(state.layout, state.neighbourhood);
   startCamera();
   rebuildRooms();
+  element('#month-result').textContent = '';
+  element('#tenant-action-result').textContent = '';
+  updateEconomy();
+  updateTenantPanel();
 });
 
 addEventListener('resize', resize);
@@ -312,6 +463,8 @@ startCamera();
 rebuildRooms();
 setTool('build');
 syncTilt();
+updateEconomy();
+updateTenantPanel();
 
 // Only in the dev server: lets browser tests place rooms and find a cell on screen.
 if (import.meta.env.DEV) {
@@ -322,6 +475,8 @@ if (import.meta.env.DEV) {
         world.setLayout(state.layout, state.neighbourhood);
         startCamera();
         rebuildRooms();
+        updateEconomy();
+        updateTenantPanel();
         return state.neighbourhood;
       },
       place(list: [number, number, number][]) {
@@ -330,6 +485,8 @@ if (import.meta.env.DEV) {
           if (result.ok) state = result.state;
         }
         rebuildRooms();
+        updateEconomy();
+        updateTenantPanel();
       },
       screenOf(x: number, y: number, floor: number) {
         const p = cellCentre(x, y).setY(floor * H).project(camera);
